@@ -1,0 +1,16 @@
+{
+  "name": "@fidemcheck/ucp-merchant-identity-conformance",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Offline conformance reference for the draft com.fidemcheck.merchant_identity UCP verifier-envelope signal.",
+  "scripts": {
+    "generate": "node scripts/generate-vectors.mjs",
+    "verify": "node verify.mjs",
+    "test": "node --test test/*.test.mjs && npm run verify"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

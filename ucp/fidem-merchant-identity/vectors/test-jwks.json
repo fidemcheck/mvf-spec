@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "use": "sig",
+      "alg": "EdDSA",
+      "kid": "fixture-ed25519-not-for-production",
+      "x": "C50sP7SKd8oOnMSjJIuVo1r2n429GkiM2VHbz3Ey7gQ"
+    }
+  ]
+}

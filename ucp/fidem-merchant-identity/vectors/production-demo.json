@@ -1,0 +1,22 @@
+{
+  "note": "Live claim issued by Fidem production for its fictitious demo shop, with the production key set as published at the time. Verify at any instant between iat and exp; the expected route is block (fictitious_demo).",
+  "merchant_domain": "tienda-demo.fidemcheck.com",
+  "verify_at": 1795952182,
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "use": "sig",
+        "kid": "fidem-2026-12",
+        "x": "at0R-8G-7ggM3-gRkuZbHgIKSv20nCL6JMOn8UdnhpY"
+      }
+    ]
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImZpZGVtLTIwMjYtMTIiLCJ0eXAiOiJhcHBsaWNhdGlvbi9maWRlbS1tZXJjaGFudC1pZGVudGl0eStqd3QifQ.eyJhc3N1cmFuY2UiOiJub25lIiwiY2hlY2tlZF9hdCI6IjIwMjYtMTEtMjZUMDk6MTA6MzNaIiwiZGVjaXNpb24iOiJmaWN0aXRpb3VzX2RlbW8iLCJkb21haW4iOiJ0aWVuZGEtZGVtby5maWRlbWNoZWNrLmNvbSIsImVudGl0eSI6bnVsbCwiZXZpZGVuY2UiOnsiZG9tYWluX2NvbnRyb2wiOm51bGwsInJlZ2lzdGVyX21hdGNoIjpudWxsLCJyZXByZXNlbnRhdGlvbiI6bnVsbH0sImV4cCI6MTc5NjAzODUyMiwiaWF0IjoxNzk1OTUyMTIyLCJpZGVudGl0eV92ZXJpZmllZCI6ZmFsc2UsImlzcyI6Imh0dHBzOi8vZmlkZW1jaGVjay5jb20iLCJqdGkiOiJmaWRlbS02N2Y4YmZlZTRjNTI0MWI2YWY5MzUxNDAwOTE2OGIyMyIsIm12ZiI6eyJzaGEyNTYiOiIzYzk1MDU5ZmI5ZjgzOTNhNjQxMzAxYWU1Mjc5ZTk2YWM5MWRlNzU3ZGJjYmYzMTU3OTc1NGI0ZGNmMDc1YzkyIiwidXJsIjoiaHR0cHM6Ly9maWRlbWNoZWNrLmNvbS92L3RpZW5kYS1kZW1vLmZpZGVtY2hlY2suY29tL21lcmNoYW50LXZlcmlmaWNhdGlvbi5qc29uIn0sIm5iZiI6MTc5NTk1MjEyMiwicHJvZmlsZSI6ImNvbS5maWRlbWNoZWNrLm1lcmNoYW50X2lkZW50aXR5LzEiLCJyZXByZXNlbnRhdGlvbl9wcm92ZW4iOmZhbHNlLCJzdWIiOiJkb21haW46dGllbmRhLWRlbW8uZmlkZW1jaGVjay5jb20ifQ.cz-EB1iLFmG4ALxUKrnMw7kJSVoiRD_0UOP8IucLc-b9rN349LVxxRXM-9SlO4qGC6XXm7hcMxYl7EdWGYnJCA",
+  "expect": {
+    "authenticity": "valid",
+    "scope": "valid",
+    "outcome": "block"
+  }
+}

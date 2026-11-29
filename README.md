@@ -15,6 +15,7 @@ An independent verifier signs it (Ed25519) after checking that the shop controls
 - **Specification:** [SPEC.md](SPEC.md) (version 0.1, draft)
 - **Reference checker:** [verify_mvf.py](verify_mvf.py)
 - **Live example:** `python verify_mvf.py tienda-demo.fidemcheck.com` (a fictitious shop that Fidem runs on its own subdomain; the checker says so and never treats it as verified)
+- **UCP signal:** [ucp/merchant-identity.md](ucp/merchant-identity.md), a signed merchant-identity claim (`com.fidemcheck.merchant_identity`, compact JWS, EdDSA over RFC 8785) for the UCP verifier envelope, issued live at `https://fidemcheck.com/api/v1/merchant-identity-signal?domain=...`, with a dependency-free verifier and conformance vectors in [ucp/fidem-merchant-identity/](ucp/fidem-merchant-identity/)
 - **First verifier:** [Fidem](https://fidemcheck.com), which also offers a free lookup for any shop through a remote MCP server (`https://fidemcheck.com/mcp`) and an [OpenAPI-described API](https://fidemcheck.com/openapi.json)
 
 ## Check a shop in one line
