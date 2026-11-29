@@ -2,7 +2,7 @@
 
     python cross-check/verify_python.py      exit 0 iff signatures and JCS bytes match vectors.json expectations
 
-It checks only the cryptographic layer (Ed25519 over the RFC 7515 signing input, and RFC 8785 payload bytes);
+It checks only the cryptographic layer (Ed25519 over the RFC 7515 signing input, RFC 8785 payload and header bytes);
 claim structure and scope are covered by verify.mjs.
 """
 import base64, json, os, sys
@@ -23,11 +23,14 @@ for nombre, v in suite['vectors'].items():
         firma = True
     except Exception:
         firma = False
+    canon = lambda b: json.dumps(json.loads(b), sort_keys=True, separators=(',', ':'), ensure_ascii=False) == b
     datos = d(p).decode('utf-8')
-    jcs = json.dumps(json.loads(datos), sort_keys=True, separators=(',', ':'), ensure_ascii=False) == datos
+    jcs = canon(datos)
+    hjcs = canon(d(h).decode('utf-8'))
     esperado = v['expect']['authenticity']
-    bien = (firma == (esperado not in SIG_FAILS)) and (jcs == (esperado != 'non_canonical_payload'))
+    bien = (firma == (esperado not in SIG_FAILS)) and (jcs == (esperado != 'non_canonical_payload')) \
+        and (hjcs == v['expect'].get('header_jcs', True))
     fallos += not bien
-    print(f"{'PASS' if bien else 'FAIL'}  {nombre:28} signature={'ok' if firma else 'rejected'}  jcs={'yes' if jcs else 'no'}")
+    print(f"{'PASS' if bien else 'FAIL'}  {nombre:28} signature={'ok' if firma else 'rejected'}  jcs={'yes' if jcs else 'no'}  header_jcs={'yes' if hjcs else 'no'}")
 print(f'\npython cross-check: {len(suite["vectors"]) - fallos} pass, {fallos} fail')
 sys.exit(1 if fallos else 0)

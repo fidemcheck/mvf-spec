@@ -44,7 +44,9 @@ profile fills that slot and nothing else.
 
 Exactly these three members, JCS-encoded. Any other member (`jku`, `x5u`,
 `jwk`, ...) rejects as `malformed`, so the header can never point the verifier at
-a key outside the pin. The selected JWK MUST be `kty: OKP`, `crv: Ed25519`, and
+a key outside the pin. The verifier also compares the decoded header bytes with
+their RFC 8785 form: the right three members in another order, or with
+whitespace, reject as `malformed` too. The selected JWK MUST be `kty: OKP`, `crv: Ed25519`, and
 when present `use: sig` and `alg: EdDSA`.
 
 ## Claims
@@ -63,7 +65,7 @@ JCS-sorted. Integers only, no floats.
 | `identity_verified` | yes | `true` exactly when `decision` is `verified`. |
 | `assurance` | yes | How far the identity was established, see below. |
 | `representation_proven` | yes | `true` exactly when `assurance` is `representation_proven`. |
-| `entity` | yes | Who operates the domain, or `null` when `assurance` is `none`. Company: `kind: "company"`, `name`, `country` (ISO 3166-1 alpha-2), `identifier` (`scheme`, `value`; schemes as in MVF: `ES-CIF`, `EU-VAT`, `GB-COH`, `LEI`, ...), `register`. Sole trader: `kind: "sole_trader"`, `trade_name`, `country`, `register`, and never a person's name or tax ID, not even hashed. |
+| `entity` | yes | Who operates the domain. `null` exactly when `assurance` is `none`: a claim with `assurance: "none"` and an entity, or with an assurance level and `entity: null`, rejects as `invalid_claims`. Company: `kind: "company"`, `name`, `country` (ISO 3166-1 alpha-2), `identifier` (`scheme`, `value`; schemes as in MVF: `ES-CIF`, `EU-VAT`, `GB-COH`, `LEI`, ...), `register`. Sole trader: `kind: "sole_trader"`, `trade_name`, `country`, `register`, and never a person's name or tax ID, not even hashed. |
 | `evidence` | yes | Three members, each `null` or `{ method, checked_at, ... }`: `domain_control` (for example `dns-txt`, `well-known-file`, `platform-plugin`), `register_match` (adds `source`, for example `VIES, European Commission` or `Companies House`, and `result`), `representation` (`representative-certificate` or `payee-verified-transfer`). |
 | `mvf` | no | `{ url, sha256 }` of the signed verification file this claim was issued from (Fidem serves it at `https://fidemcheck.com/v/<domain>/merchant-verification.json`; the merchant may also serve it at `/.well-known/merchant-verification.json`). `sha256` is computed over the RFC 8785 canonical form of the whole file, signature included, so whitespace and member order do not change it. Lets a consumer fetch the full evidence out of band and check it is the same file. |
 | `checked_at` | yes | RFC 3339 instant of the latest underlying check. |
@@ -73,11 +75,19 @@ JCS-sorted. Integers only, no floats.
 | `assurance` | evidence required | plain meaning |
 |---|---|---|
 | `representation_proven` | domain control, register match, representation | The requester controls the domain, the company is in an official register, and the requester proved it represents that company. |
-| `register_matched` | domain control, register match | As above, without proof of representation. Allowed for company files issued before 2027-01-01 (transition, MVF section 6.7). A consumer MAY treat it as insufficient. |
+| `register_matched` | domain control, register match | As above, without proof of representation. Allowed only for company files issued before 2027-01-01 (transition, MVF section 6 step 7). A consumer MAY treat it as insufficient. |
 | `domain_controlled` | domain control | The requester controls the domain; no register match. |
 | `none` | none | Fidem holds no verified identity for the domain. `entity` is `null`. |
 
 `decision: "verified"` requires `register_matched` or better.
+
+The 2027-01-01 transition binds the issuer, not the claim verifier. It applies to
+the issue date of the underlying MVF file, which the claim does not carry: a file
+issued in December 2026 without proof of representation stays valid until it
+expires, so a `register_matched` claim issued in 2027 can be correct. Fidem MUST
+NOT issue `verified` with `register_matched` for a company file issued on or after
+2027-01-01. A consumer that needs proof of representation sets that in its own
+policy (`requireRepresentation` in the reference code) instead of reading dates.
 
 ## What this claim does NOT assert
 
@@ -128,8 +138,10 @@ when less than 6 hours remain, and served by the API:
 GET https://fidemcheck.com/api/v1/merchant-identity-signal?domain=<domain>
 ```
 
-returns `{ signal, profile, domain, decision, expires_at, jwks, jws }`, or 404
-with `jws: null` when Fidem holds no signed verification record for the domain.
+returns `{ signal, profile, domain, decision, expires_at, jwks, spec, jws }`
+(`jwks` and `spec` are URLs), or 404 with
+`{ signal, profile, domain, jwks, spec, jws: null, reason: "no_signal", note }`
+when Fidem holds no signed verification record for the domain.
 Claims are issued for every domain with a Fidem-signed verification file
 (`verified`, `expired`, `revoked`) and for Fidem's fictitious demo shop
 (`fictitious_demo`). Signed negatives for arbitrary domains are allowed by this
@@ -146,7 +158,7 @@ free.
 
 ## Conformance vectors
 
-Ten vectors against a fixed fixture JWKS
+Eighteen vectors against a fixed fixture JWKS
 ([`fidem-merchant-identity/vectors/`](fidem-merchant-identity/vectors/)),
 verification time fixed at `2026-12-01T12:00:00Z`, presented merchant
 `tienda.example`.
@@ -163,11 +175,28 @@ verification time fixed at `2026-12-01T12:00:00Z`, presented merchant
 | `representation-not-proven` | verifies; escalates under a policy that requires representation |
 | `not-verified` | verifies (signed negative); consumer escalates, does not block |
 | `non-canonical-payload` | rejected, `non_canonical_payload` |
+| `null-entity-with-assurance` | rejected, `invalid_claims` (an assurance level with nobody named) |
+| `entity-without-assurance` | rejected, `invalid_claims` (a full company with `assurance: "none"`) |
+| `fictitious-demo` | verifies; consumer blocks (the decision production returns today) |
+| `not-yet-valid` | rejected, `not_yet_valid` |
+| `extra-header-member` | rejected, `malformed` (`jku` in the header) |
+| `non-canonical-header` | rejected, `malformed` (right members, not RFC 8785 bytes) |
+| `wrong-typ` | rejected, `wrong_typ` |
+| `unsupported-alg` | rejected, `unsupported_alg` |
+
+Every vector that rejects for a structural or header rule names the rule it must
+fail on (`expect.reason`), so a vector that fails for some other reason does not
+count, and removing any one of those rules from the verifier turns the gate red.
+The gate also verifies `production-demo.json`, the claim Fidem production issued
+for its fictitious demo shop, against the production key set committed beside it,
+at an instant inside its own validity window.
 
 ```bash
 cd fidem-merchant-identity
-npm test                              # 11 unit tests, then verify.mjs over the committed vectors (22 assertions)
-python cross-check/verify_python.py   # independent signature + JCS check with Python cryptography
+npm test                              # 14 unit tests, then verify.mjs over the committed vectors (34 assertions)
+python cross-check/verify_python.py   # independent signature + JCS check (payload and header) with Python cryptography
 ```
 
-No dependencies, no network.
+`npm test` has no dependencies and needs no network. The Python cross-check needs
+the `cryptography` package, which CI installs from PyPI; the check itself reads
+only committed files.

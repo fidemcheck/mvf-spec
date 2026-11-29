@@ -6,7 +6,8 @@
  * Dependency-free: Node >= 20, `node:crypto` only. Two layers, as the envelope
  * requires (section 5):
  *
- *   verifyAuthenticity(jws, { jwks, now })   the verifier's job. typ, alg, kid
+ *   verifyAuthenticity(jws, { jwks, now })   the verifier's job. Protected
+ *     header exactly {alg, kid, typ} in RFC 8785 bytes, typ, alg, kid
  *     resolved inside the pinned JWKS, Ed25519 signature over the RFC 7515
  *     signing input, payload bytes are RFC 8785 (JCS) canonical, issuer and
  *     profile pinned, claims well formed, validity window and lifetime cap.
@@ -107,6 +108,7 @@ export function checkClaims(c) {
   } else if (c.assurance !== "none") {
     bad("entity can only be null when assurance is none");
   }
+  if (e !== null && c.assurance === "none") bad("assurance none requires entity null");
 
   const ev = c.evidence;
   if (!ev || typeof ev !== "object") bad("evidence");
@@ -138,10 +140,14 @@ export function verifyAuthenticity(jws, { jwks, now = Math.floor(Date.now() / 10
   if (parts.length !== 3) fail("malformed", "not a compact JWS");
   const [h64, p64, s64] = parts;
 
-  let header;
-  try { header = JSON.parse(b64uDecode(h64).toString("utf8")); } catch (e) { if (e.code) throw e; fail("malformed", "header is not JSON"); }
+  let header, headerBytes;
+  try { headerBytes = b64uDecode(h64).toString("utf8"); header = JSON.parse(headerBytes); } catch (e) { if (e.code) throw e; fail("malformed", "header is not JSON"); }
+  if (!header || typeof header !== "object" || Array.isArray(header)) fail("malformed", "header is not an object");
   const hk = Object.keys(header).sort().join(",");
   if (hk !== "alg,kid,typ") fail("malformed", "protected header must carry exactly alg, kid, typ");
+  let headerCanon;
+  try { headerCanon = jcs(header); } catch { fail("malformed", "protected header is not JCS"); }
+  if (headerCanon !== headerBytes) fail("malformed", "protected header is not JCS");
   if (header.typ !== TYP) fail("wrong_typ", header.typ);
   if (header.alg !== "EdDSA") fail("unsupported_alg", header.alg);
 

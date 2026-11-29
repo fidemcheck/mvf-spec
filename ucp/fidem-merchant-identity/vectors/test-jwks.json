@@ -6,7 +6,7 @@
       "use": "sig",
       "alg": "EdDSA",
       "kid": "fixture-ed25519-not-for-production",
-      "x": "C50sP7SKd8oOnMSjJIuVo1r2n429GkiM2VHbz3Ey7gQ"
+      "x": "K4hIdkroAt_Q4BpYrYKtJv0jsDUoCN1hLcfmDqXGNys"
     }
   ]
 }

@@ -11,7 +11,7 @@ and how that was established**. Prose spec:
 |---|---|
 | `src/merchant-identity.mjs` | dependency-free reference verifier (Node >= 20, `node:crypto`): authenticity, scope, non-normative outcome |
 | `verify.mjs` | the gate: verifies the committed vectors, regenerates nothing |
-| `test/merchant-identity.test.mjs` | 11 unit tests (sole-trader privacy, lifetime cap, header pinning, scope matching, ...) |
+| `test/merchant-identity.test.mjs` | 14 unit tests (sole-trader privacy, lifetime cap, header pinning and JCS bytes, entity and assurance, scope matching, ...) |
 | `scripts/generate-vectors.mjs` | regenerates and self-validates the ten vectors with a throwaway fixture key |
 | `vectors/vectors.json`, `vectors/test-jwks.json` | the committed vectors and the fixture public key |
 | `cross-check/verify_python.py` | independent signature and JCS check with Python `cryptography` |

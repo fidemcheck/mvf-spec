@@ -73,3 +73,29 @@ test("fictitious_demo always blocks", () => {
   const c = claims({ decision: "fictitious_demo" });
   assert.equal(consumerOutcome(checkClaims(c)), "block");
 });
+
+test("entity and assurance none go together, in both directions", () => {
+  const company = { kind: "company", name: "Shop, S.L.", country: "ES", identifier: { scheme: "ES-CIF", value: "B00000000" }, register: "VIES" };
+  const none = { decision: "not_verified", assurance: "none", evidence: { domain_control: null, register_match: null, representation: null } };
+  assert.equal(code(() => checkClaims(claims({ entity: null }))), "invalid_claims");
+  assert.equal(code(() => checkClaims(claims({ ...none, entity: company }))), "invalid_claims");
+  assert.equal(code(() => checkClaims(claims({ ...none, entity: null }))), "valid");
+});
+
+test("the protected header must be RFC 8785 bytes, not just the right members", () => {
+  const p = b64u(jcs(claims()));
+  for (const raw of [`{"typ":"${TYP}","kid":"t1","alg":"EdDSA"}`, `{"alg": "EdDSA", "kid": "t1", "typ": "${TYP}"}`]) {
+    const h = b64u(raw);
+    const jws = `${h}.${p}.${edSign(null, Buffer.from(`${h}.${p}`), privateKey).toString("base64url")}`;
+    assert.equal(code(() => verifyAuthenticity(jws, { jwks, now: NOW })), "malformed");
+  }
+});
+
+test("register_matched after 2027-01-01 still verifies: the transition binds the MVF file's issue date, which the issuer checks", () => {
+  const c = claims({ decision: "verified", identity_verified: true, assurance: "register_matched",
+    entity: { kind: "company", name: "Shop, S.L.", country: "ES", identifier: { scheme: "ES-CIF", value: "B00000000" }, register: "VIES" },
+    evidence: { domain_control: { method: "dns-txt", checked_at: t }, register_match: { method: "register-lookup", source: "VIES", checked_at: t }, representation: null } });
+  const later = Date.parse("2027-03-01T00:00:00Z") / 1000;
+  assert.equal(code(() => verifyAuthenticity(sign({ ...c, iat: later, nbf: later, exp: later + 3600 }), { jwks, now: later + 60 })), "valid");
+  assert.equal(consumerOutcome({ ...c }, { requireRepresentation: true }), "escalate");
+});
