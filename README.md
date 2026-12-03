@@ -45,6 +45,10 @@ See [examples/tienda-demo.fidemcheck.com.json](examples/tienda-demo.fidemcheck.c
 - **Delegated hosting.** A shop may redirect the well-known path to its file at the verifier, so the verifier can renew it without the shop redeploying anything.
 - **No personal data.** Sole traders are out of scope for v0.1.
 
+## Data
+
+How many shops already give agents what this format asks for: an open dataset of 1,000 online shops in 14 countries, [fidemcheck/agent-shop-dataset](https://github.com/fidemcheck/agent-shop-dataset) (CC BY 4.0). On 24 November 2026, none published a signed file.
+
 ## Contributing
 
 Open an issue to discuss changes. Questions for v0.2 are listed at the end of the specification: a shared registry of verifiers, alignment with agentic commerce protocols, and more national registers.
